@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>🥗 Meal Box Tracker</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg: #f5f0eb;
@@ -236,6 +237,88 @@
     .btn-edit { background: transparent; color: #3a86ff; padding: 0.3rem 0.5rem; font-size: 1rem; }
     .btn-edit:hover { color: #1a56cc; }
 
+    /* GOOGLE */
+    .btn-google {
+      background: #fff;
+      color: #3c4043;
+      border: 1.5px solid #dadce0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .btn-google:hover { background: #f8f9fa; border-color: #aaa; }
+    .btn-google svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .google-user-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255,255,255,0.15);
+      border-radius: 99px;
+      padding: 0.3rem 0.75rem 0.3rem 0.3rem;
+      font-size: 0.82rem;
+    }
+    .google-user-pill img {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .google-user-pill span { color: white; }
+
+    .gd-status-bar {
+      background: #e8f5e9;
+      border: 1px solid #a5d6a7;
+      border-radius: 8px;
+      padding: 0.5rem 0.9rem;
+      font-size: 0.82rem;
+      color: #2e7d32;
+      margin-bottom: 0.75rem;
+      display: none;
+    }
+    .gd-status-bar.visible { display: block; }
+    .gd-status-bar.error { background: #fce4ec; border-color: #f48fb1; color: #b71c1c; }
+
+    .config-steps {
+      background: #f0f7ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.8rem;
+      color: #1e40af;
+      margin-bottom: 1rem;
+      line-height: 1.7;
+    }
+    .config-steps summary { font-weight: 700; cursor: pointer; margin-bottom: 0.3rem; }
+    .config-steps ol { padding-left: 1.2rem; margin-top: 0.3rem; }
+    .config-steps code {
+      background: #dbeafe;
+      border-radius: 4px;
+      padding: 0 4px;
+      font-family: monospace;
+      font-size: 0.78rem;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 0;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      padding: 0.5rem 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-radius: 0;
+      font-weight: 600;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
     .edit-form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -259,6 +342,15 @@
     <button class="btn-outline" onclick="triggerImport()">⬆ Import JSON</button>
     <button class="btn-outline" onclick="exportCSV()">⬇ CSV</button>
     <button class="btn-secondary" onclick="openGithubModal()">🔗 GitHub Sync</button>
+    <button class="btn-google" id="btn-gdrive" onclick="openGdriveModal()">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6.28 14.4L2 21.6h8.56L14.84 14.4H6.28zM8.72 3.6L4.44 10.8l4.28 7.2 4.28-7.2L8.72 3.6zM14.84 14.4l4.28 7.2H22l-4.28-7.2h-2.88zM15.28 3.6l-4.28 7.2h8.56L15.28 3.6z" fill="#4285F4"/></svg>
+      Google Drive
+    </button>
+    <div id="google-user-pill" class="google-user-pill" style="display:none">
+      <img id="google-avatar" src="" alt="" />
+      <span id="google-name"></span>
+      <button onclick="googleSignOut()" style="background:rgba(255,255,255,0.2);color:white;border:none;border-radius:6px;padding:2px 8px;font-size:0.75rem;cursor:pointer;margin-left:4px">Déco</button>
+    </div>
     <input type="file" id="fileImport" accept=".json" style="display:none" onchange="importJSON(event)" />
   </div>
 </header>
@@ -359,6 +451,78 @@
     <div class="modal-actions">
       <button class="btn-outline" onclick="closeEditModal()">Annuler</button>
       <button class="btn-primary" onclick="saveEdit()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- GOOGLE DRIVE MODAL -->
+<div class="modal-overlay" id="gd-modal">
+  <div class="modal" style="max-width:540px">
+    <h2>
+      <svg viewBox="0 0 24 24" style="width:20px;vertical-align:middle;margin-right:6px" xmlns="http://www.w3.org/2000/svg"><path d="M6.28 14.4L2 21.6h8.56L14.84 14.4H6.28zM8.72 3.6L4.44 10.8l4.28 7.2 4.28-7.2L8.72 3.6zM14.84 14.4l4.28 7.2H22l-4.28-7.2h-2.88zM15.28 3.6l-4.28 7.2h8.56L15.28 3.6z" fill="#4285F4"/></svg>
+      Google Drive Sync
+    </h2>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('gd-config')">⚙️ Configuration</button>
+      <button class="tab-btn" onclick="switchTab('gd-sync')" id="tab-sync-btn">☁️ Synchronisation</button>
+    </div>
+
+    <!-- CONFIG TAB -->
+    <div class="tab-panel active" id="tab-gd-config">
+      <details class="config-steps" open>
+        <summary>📋 Comment obtenir un Client ID Google (5 min)</summary>
+        <ol>
+          <li>Allez sur <a href="https://console.cloud.google.com/" target="_blank">console.cloud.google.com</a></li>
+          <li>Créez un projet (ou sélectionnez un existant)</li>
+          <li>Activez l'<strong>API Google Drive</strong> dans "Bibliothèque"</li>
+          <li>Dans "Identifiants" → "Créer des identifiants" → <strong>ID client OAuth 2.0</strong></li>
+          <li>Type : <code>Application Web</code></li>
+          <li>Origines JS autorisées : ajoutez <code>http://localhost</code>, <code>file://</code> et votre domaine si hébergé</li>
+          <li>Copiez le <strong>Client ID</strong> ci-dessous</li>
+        </ol>
+      </details>
+      <label>Client ID Google OAuth
+        <input type="text" id="gd-client-id" placeholder="xxxxxxxxxxxx-xxxxxxxx.apps.googleusercontent.com" />
+      </label>
+      <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
+        <button class="btn-primary" onclick="saveGdConfig()">💾 Enregistrer & Se connecter</button>
+      </div>
+    </div>
+
+    <!-- SYNC TAB -->
+    <div class="tab-panel" id="tab-gd-sync">
+      <div id="gd-status-bar" class="gd-status-bar"></div>
+
+      <div id="gd-not-connected" style="text-align:center;padding:1.5rem 0">
+        <p style="margin-bottom:1rem">Connectez-vous d'abord avec votre compte Google pour activer la synchronisation.</p>
+        <div id="google-signin-btn"></div>
+      </div>
+
+      <div id="gd-connected" style="display:none">
+        <div style="display:flex;align-items:center;gap:0.75rem;background:#f0fdf4;border-radius:8px;padding:0.75rem;margin-bottom:1rem;">
+          <img id="gd-user-avatar" src="" style="width:36px;height:36px;border-radius:50%" />
+          <div>
+            <div style="font-weight:600;font-size:0.9rem" id="gd-user-name"></div>
+            <div style="font-size:0.75rem;color:var(--muted)" id="gd-user-email"></div>
+          </div>
+          <button onclick="googleSignOut()" class="btn-sm btn-outline" style="margin-left:auto">Déconnexion</button>
+        </div>
+
+        <div id="gd-file-info" style="font-size:0.8rem;color:var(--muted);margin-bottom:1rem;background:var(--bg);border-radius:8px;padding:0.6rem 0.9rem;"></div>
+
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button class="btn-primary" onclick="gdrivePush()">⬆ Sauvegarder sur Drive</button>
+          <button class="btn-secondary" onclick="gdrivePull()">⬇ Restaurer depuis Drive</button>
+        </div>
+        <p style="font-size:0.75rem;color:var(--muted);margin-top:0.75rem">
+          Le fichier <code>meal-boxes.json</code> est sauvegardé dans votre Drive dans le dossier "Meal Box Tracker". Seule l'application peut y accéder.
+        </p>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeGdriveModal()">Fermer</button>
     </div>
   </div>
 </div>
@@ -710,11 +874,236 @@
     toast('✅ Repas mis à jour !');
   }
 
+  // ─── GOOGLE DRIVE ─────────────────────────────────────────────────────────────
+  const GD_SCOPE     = 'https://www.googleapis.com/auth/drive.file';
+  const GD_FILE_NAME = 'meal-boxes.json';
+  const GD_FOLDER    = 'Meal Box Tracker';
+
+  let gdAccessToken = null;
+  let gdFileId      = null;
+  let gdUserInfo    = null;
+  let gdTokenClient = null;
+
+  // ── Tab switching ────────────────────────────────────────────────
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function openGdriveModal() {
+    const saved = localStorage.getItem('gd_client_id') || '';
+    document.getElementById('gd-client-id').value = saved;
+    gdSetStatus('');
+    document.getElementById('gd-modal').classList.add('open');
+    if (gdUserInfo) updateGdConnectedUI();
+  }
+  function closeGdriveModal() { document.getElementById('gd-modal').classList.remove('open'); }
+
+  // ── Config & init ────────────────────────────────────────────────
+  function saveGdConfig() {
+    const cid = document.getElementById('gd-client-id').value.trim();
+    if (!cid) { toast('⚠️ Renseignez votre Client ID Google.'); return; }
+    localStorage.setItem('gd_client_id', cid);
+    initGoogleClient(cid, true);
+  }
+
+  function initGoogleClient(clientId, forceSignIn = false) {
+    if (!window.google) { toast('⚠️ SDK Google non chargé. Vérifiez votre connexion internet.'); return; }
+
+    gdTokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: GD_SCOPE + ' https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
+      callback: async (resp) => {
+        if (resp.error) { gdSetStatus('❌ Connexion annulée ou erreur : ' + resp.error, true); return; }
+        gdAccessToken = resp.access_token;
+        await fetchGdUserInfo();
+        // Switch to sync tab
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-gd-sync').classList.add('active');
+        document.getElementById('tab-sync-btn').classList.add('active');
+      }
+    });
+
+    // Render the Google Sign-In button
+    google.accounts.id.initialize({
+      client_id: clientId,
+      callback: (credResp) => {
+        // After one-tap / button sign-in we still need the Drive token
+        gdTokenClient.requestAccessToken({ prompt: 'consent' });
+      }
+    });
+    google.accounts.id.renderButton(document.getElementById('google-signin-btn'), {
+      theme: 'outline', size: 'large', locale: 'fr', text: 'signin_with'
+    });
+
+    if (forceSignIn) gdTokenClient.requestAccessToken({ prompt: 'consent' });
+  }
+
+  async function fetchGdUserInfo() {
+    try {
+      const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: 'Bearer ' + gdAccessToken }
+      });
+      gdUserInfo = await res.json();
+      updateGdConnectedUI();
+      updateHeaderUserPill();
+      gdSetStatus('✅ Connecté en tant que ' + gdUserInfo.name);
+      // Try to find existing file
+      await gdFindFile();
+    } catch(e) { gdSetStatus('❌ Erreur profil : ' + e.message, true); }
+  }
+
+  function updateGdConnectedUI() {
+    document.getElementById('gd-not-connected').style.display = 'none';
+    document.getElementById('gd-connected').style.display     = 'block';
+    document.getElementById('gd-user-avatar').src   = gdUserInfo.picture || '';
+    document.getElementById('gd-user-name').textContent  = gdUserInfo.name || '';
+    document.getElementById('gd-user-email').textContent = gdUserInfo.email || '';
+  }
+
+  function updateHeaderUserPill() {
+    const pill = document.getElementById('google-user-pill');
+    if (gdUserInfo) {
+      document.getElementById('google-avatar').src   = gdUserInfo.picture || '';
+      document.getElementById('google-name').textContent = gdUserInfo.given_name || gdUserInfo.name || '';
+      pill.style.display = 'flex';
+      document.getElementById('btn-gdrive').style.display = 'none';
+    } else {
+      pill.style.display = 'none';
+      document.getElementById('btn-gdrive').style.display = '';
+    }
+  }
+
+  function googleSignOut() {
+    if (gdUserInfo && window.google) {
+      google.accounts.id.revoke(gdUserInfo.email, () => {});
+    }
+    gdAccessToken = null; gdUserInfo = null; gdFileId = null;
+    document.getElementById('gd-not-connected').style.display = 'block';
+    document.getElementById('gd-connected').style.display = 'none';
+    updateHeaderUserPill();
+    toast('👋 Déconnecté de Google.');
+  }
+
+  function gdSetStatus(msg, isError = false) {
+    const bar = document.getElementById('gd-status-bar');
+    if (!msg) { bar.classList.remove('visible','error'); return; }
+    bar.textContent = msg;
+    bar.classList.add('visible');
+    bar.classList.toggle('error', isError);
+  }
+
+  // ── Drive file operations ─────────────────────────────────────────
+  async function gdGetOrCreateFolder() {
+    const q = `mimeType='application/vnd.google-apps.folder' and name='${GD_FOLDER}' and trashed=false`;
+    const res = await gdFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`);
+    const data = await res.json();
+    if (data.files && data.files.length > 0) return data.files[0].id;
+    // Create folder
+    const cr = await gdFetch('https://www.googleapis.com/drive/v3/files', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: GD_FOLDER, mimeType: 'application/vnd.google-apps.folder' })
+    });
+    const folder = await cr.json();
+    return folder.id;
+  }
+
+  async function gdFindFile() {
+    const q = `name='${GD_FILE_NAME}' and trashed=false`;
+    const res = await gdFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,size)&orderBy=modifiedTime desc`);
+    const data = await res.json();
+    if (data.files && data.files.length > 0) {
+      gdFileId = data.files[0].id;
+      const mod = new Date(data.files[0].modifiedTime).toLocaleString('fr-FR');
+      const size = Math.round((data.files[0].size || 0) / 1024 * 10) / 10;
+      document.getElementById('gd-file-info').innerHTML =
+        `📄 Fichier trouvé sur Drive · Dernière modif : <strong>${mod}</strong> · ${size} Ko`;
+    } else {
+      gdFileId = null;
+      document.getElementById('gd-file-info').textContent = '💡 Aucun fichier sur Drive — la première sauvegarde en créera un.';
+    }
+  }
+
+  async function gdrivePush() {
+    if (!gdAccessToken) { toast('⚠️ Connectez-vous d\'abord à Google.'); return; }
+    gdSetStatus('⏳ Sauvegarde en cours…');
+    try {
+      const content = JSON.stringify(meals, null, 2);
+      const blob    = new Blob([content], { type: 'application/json' });
+
+      if (gdFileId) {
+        // Update existing file
+        await gdFetch(`https://www.googleapis.com/upload/drive/v3/files/${gdFileId}?uploadType=media`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: blob
+        });
+      } else {
+        // Create new file
+        const folderId = await gdGetOrCreateFolder();
+        const meta = { name: GD_FILE_NAME, parents: [folderId], mimeType: 'application/json' };
+        const form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+        form.append('file', blob);
+        const res = await gdFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+          method: 'POST', body: form
+        });
+        const created = await res.json();
+        gdFileId = created.id;
+      }
+      await gdFindFile();
+      gdSetStatus('✅ ' + meals.length + ' repas sauvegardés sur Google Drive !');
+      toast('✅ Sauvegardé sur Google Drive.');
+    } catch(e) { gdSetStatus('❌ Erreur : ' + e.message, true); }
+  }
+
+  async function gdrivePull() {
+    if (!gdAccessToken) { toast('⚠️ Connectez-vous d\'abord à Google.'); return; }
+    if (!gdFileId) { gdSetStatus('⚠️ Aucun fichier trouvé sur Drive.', true); return; }
+    gdSetStatus('⏳ Récupération depuis Drive…');
+    try {
+      const res  = await gdFetch(`https://www.googleapis.com/drive/v3/files/${gdFileId}?alt=media`);
+      const remote = await res.json();
+      if (!Array.isArray(remote)) throw new Error('Format invalide.');
+      const merge = confirm(`Fusionner avec les données locales ?\n(Annuler = remplacer)`);
+      if (merge) {
+        const ids = new Set(meals.map(m => m.id));
+        remote.forEach(m => { if (!ids.has(m.id)) meals.push(m); });
+      } else { meals = remote; }
+      save(); render();
+      gdSetStatus('✅ ' + remote.length + ' repas récupérés depuis Google Drive.');
+      toast('✅ Données importées depuis Drive.');
+    } catch(e) { gdSetStatus('❌ Erreur : ' + e.message, true); }
+  }
+
+  function gdFetch(url, opts = {}) {
+    return fetch(url, {
+      ...opts,
+      headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + gdAccessToken }
+    });
+  }
+
+  // ── Auto-init if client ID saved ──────────────────────────────────
+  window.addEventListener('load', () => {
+    const cid = localStorage.getItem('gd_client_id');
+    if (cid && window.google) initGoogleClient(cid);
+    else if (cid) {
+      // Wait for google script to load
+      const check = setInterval(() => {
+        if (window.google) { clearInterval(check); initGoogleClient(cid); }
+      }, 300);
+    }
+  });
+
   // ─── KEYBOARD SHORTCUT ───────────────────────────────────────────────────────
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && document.activeElement.closest('.form-card')) addMeal();
     if (e.key === 'Enter' && document.getElementById('edit-modal').classList.contains('open')) saveEdit();
-    if (e.key === 'Escape') { closeEditModal(); closeGithubModal(); }
+    if (e.key === 'Escape') { closeEditModal(); closeGithubModal(); closeGdriveModal(); }
   });
 
   // ─── INIT ─────────────────────────────────────────────────────────────────────
