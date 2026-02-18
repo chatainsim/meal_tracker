@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🥗 Meal Box Tracker</title>
+  <style>
+    :root {
+      --bg: #f5f0eb;
+      --card: #ffffff;
+      --accent: #2d6a4f;
+      --accent2: #52b788;
+      --danger: #e63946;
+      --warn: #f4a261;
+      --text: #1b1b1b;
+      --muted: #7a7a7a;
+      --border: #e0d8d0;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--accent);
+      color: white;
+      padding: 1.2rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; }
+    header p  { font-size: 0.85rem; opacity: 0.8; margin-top: 2px; }
+
+    .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+
+    /* FORM */
+    .form-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      margin-bottom: 2rem;
+    }
+    .form-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--accent); }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto auto;
+      gap: 0.75rem;
+      align-items: end;
+    }
+
+    @media (max-width: 620px) {
+      .form-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+
+    input, select {
+      padding: 0.55rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent2); }
+
+    /* BUTTONS */
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.55rem 1rem;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { opacity: 0.88; }
+    .btn-secondary { background: var(--accent2); color: white; }
+    .btn-secondary:hover { opacity: 0.88; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-outline {
+      background: transparent;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+    }
+    .btn-outline:hover { background: var(--accent); color: white; }
+    .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.78rem; }
+    .btn-icon { background: transparent; color: var(--muted); padding: 0.3rem 0.5rem; font-size: 1rem; }
+    .btn-icon:hover { color: var(--danger); }
+
+    /* FILTERS */
+    .filters {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.2rem;
+      align-items: center;
+    }
+    .filters input { flex: 1; min-width: 150px; }
+
+    /* STATS BAR */
+    .stats {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .stat {
+      flex: 1;
+      min-width: 130px;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 1rem;
+      text-align: center;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    }
+    .stat .val { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+    .stat .lbl { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .stat.ok   .val { color: var(--accent); }
+    .stat.warn .val { color: var(--warn); }
+    .stat.bad  .val { color: var(--danger); }
+
+    /* TABLE */
+    .table-wrap {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--accent); color: white; }
+    thead th {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { background: var(--accent2); }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg); }
+
+    td { padding: 0.7rem 1rem; font-size: 0.88rem; vertical-align: middle; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-ok   { background: #d8f3dc; color: #2d6a4f; }
+    .badge-warn { background: #fde8d0; color: #c96b20; }
+    .badge-bad  { background: #fdd5d7; color: #c1121f; }
+    .badge-done { background: #e0e0e0; color: #555; }
+
+    .actions-col { display: flex; gap: 4px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 0.5rem; }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 2rem;
+      max-width: 480px;
+      width: 90%;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.2);
+    }
+    .modal h2 { font-size: 1.1rem; margin-bottom: 1rem; }
+    .modal p  { font-size: 0.88rem; color: var(--muted); margin-bottom: 1rem; line-height: 1.5; }
+    .modal input { width: 100%; margin-bottom: 0.75rem; }
+    .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
+
+    /* toast */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--accent); color: white;
+      padding: 0.75rem 1.25rem; border-radius: 10px;
+      font-size: 0.88rem; font-weight: 500;
+      opacity: 0; transform: translateY(10px);
+      transition: all 0.3s; pointer-events: none; z-index: 200;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .btn-edit { background: transparent; color: #3a86ff; padding: 0.3rem 0.5rem; font-size: 1rem; }
+    .btn-edit:hover { color: #1a56cc; }
+
+    .edit-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .edit-form-grid label { margin-bottom: 0; }
+    .edit-form-grid input { width: 100%; margin-bottom: 0; }
+    #edit-modal .modal { max-width: 520px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🥗 Meal Box Tracker</h1>
+    <p>Gérez vos repas hebdomadaires & dates de péremption</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-outline" onclick="exportJSON()">⬇ Export JSON</button>
+    <button class="btn-outline" onclick="triggerImport()">⬆ Import JSON</button>
+    <button class="btn-outline" onclick="exportCSV()">⬇ CSV</button>
+    <button class="btn-secondary" onclick="openGithubModal()">🔗 GitHub Sync</button>
+    <input type="file" id="fileImport" accept=".json" style="display:none" onchange="importJSON(event)" />
+  </div>
+</header>
+
+<main>
+  <!-- STATS -->
+  <div class="stats" id="stats"></div>
+
+  <!-- FORM -->
+  <div class="form-card">
+    <h2>➕ Ajouter un repas</h2>
+    <div class="form-row">
+      <label>Nom du repas
+        <input type="text" id="inp-name" placeholder="Ex: Poulet rôti aux herbes" />
+      </label>
+      <label>Box / Semaine
+        <input type="text" id="inp-box" placeholder="Ex: HelloFresh S08" />
+      </label>
+      <label>Date de péremption
+        <input type="date" id="inp-expiry" />
+      </label>
+      <label>Portions
+        <input type="number" id="inp-portions" min="1" value="2" style="width:80px" />
+      </label>
+      <div>
+        <button class="btn-primary" onclick="addMeal()" style="margin-top:1.5rem;width:100%">Ajouter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div class="section-header">
+    <div class="filters">
+      <input type="text" id="search" placeholder="🔍 Rechercher…" oninput="render()" style="max-width:220px" />
+      <select id="filter-status" onchange="render()">
+        <option value="">Tous les statuts</option>
+        <option value="ok">Valide ✅</option>
+        <option value="warn">Expire bientôt ⚠️</option>
+        <option value="bad">Périmé ❌</option>
+        <option value="done">Consommé ✔</option>
+      </select>
+      <select id="sort" onchange="render()">
+        <option value="expiry">Trier: péremption</option>
+        <option value="name">Trier: nom</option>
+        <option value="box">Trier: box</option>
+        <option value="added">Trier: ajout</option>
+      </select>
+    </div>
+    <button class="btn-danger btn-sm" onclick="clearDone()">🗑 Supprimer consommés</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Repas</th>
+          <th>Box</th>
+          <th>Péremption</th>
+          <th>Restant</th>
+          <th>Portions</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty-state" id="empty" style="display:none">
+      <div class="icon">🍱</div>
+      <p>Aucun repas enregistré.<br>Ajoutez votre première box ci-dessus !</p>
+    </div>
+  </div>
+</main>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <h2>✏️ Modifier le repas</h2>
+    <div class="edit-form-grid">
+      <label style="grid-column:1/-1">Nom du repas
+        <input type="text" id="edit-name" placeholder="Nom du repas" />
+      </label>
+      <label>Box / Semaine
+        <input type="text" id="edit-box" placeholder="Ex: HelloFresh S08" />
+      </label>
+      <label>Portions
+        <input type="number" id="edit-portions" min="1" />
+      </label>
+      <label>Date de péremption
+        <input type="date" id="edit-expiry" />
+      </label>
+      <label>Statut
+        <select id="edit-done" style="padding:0.55rem 0.75rem;border:1.5px solid var(--border);border-radius:8px;font-size:0.9rem;background:var(--bg);color:var(--text);">
+          <option value="false">En attente</option>
+          <option value="true">Consommé ✔</option>
+        </select>
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeEditModal()">Annuler</button>
+      <button class="btn-primary" onclick="saveEdit()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- GITHUB MODAL -->
+<div class="modal-overlay" id="gh-modal">
+  <div class="modal">
+    <h2>🔗 Synchronisation GitHub</h2>
+    <p>Enregistrez vos données dans un Gist GitHub pour y accéder depuis n'importe quel appareil. Vous aurez besoin d'un <strong>Personal Access Token</strong> (avec scope <code>gist</code>) et de l'ID de votre Gist (laisser vide pour en créer un nouveau).</p>
+    <label>Token GitHub (PAT)
+      <input type="password" id="gh-token" placeholder="ghp_xxxxxxxxxxxx" />
+    </label>
+    <label style="margin-bottom:0.75rem">Gist ID (optionnel — laisser vide pour créer)
+      <input type="text" id="gh-gist-id" placeholder="Ex: abc123def456…" />
+    </label>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+      <button class="btn-primary" onclick="githubPush()">⬆ Pousser vers GitHub</button>
+      <button class="btn-secondary" onclick="githubPull()">⬇ Tirer depuis GitHub</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeGithubModal()">Fermer</button>
+    </div>
+    <p id="gh-status" style="margin-top:0.75rem;color:var(--accent);font-size:0.82rem;"></p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'meal_box_tracker_v1';
+  let meals = [];
+
+  // ─── PERSISTENCE ────────────────────────────────────────────────────────────
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(meals));
+  }
+
+  function load() {
+    try {
+      const d = localStorage.getItem(STORAGE_KEY);
+      meals = d ? JSON.parse(d) : [];
+    } catch { meals = []; }
+  }
+
+  // ─── HELPERS ────────────────────────────────────────────────────────────────
+  function today() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  function daysLeft(expiryStr) {
+    const diff = new Date(expiryStr) - new Date(today());
+    return Math.ceil(diff / 86400000);
+  }
+
+  function getStatus(meal) {
+    if (meal.done) return 'done';
+    const d = daysLeft(meal.expiry);
+    if (d < 0)  return 'bad';
+    if (d <= 2) return 'warn';
+    return 'ok';
+  }
+
+  function statusLabel(s) {
+    return { ok: 'Valide ✅', warn: 'Bientôt ⚠️', bad: 'Périmé ❌', done: 'Consommé ✔' }[s];
+  }
+
+  function badgeClass(s) {
+    return { ok: 'badge-ok', warn: 'badge-warn', bad: 'badge-bad', done: 'badge-done' }[s];
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function toast(msg, dur = 2500) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), dur);
+  }
+
+  // ─── ADD ─────────────────────────────────────────────────────────────────────
+  function addMeal() {
+    const name    = document.getElementById('inp-name').value.trim();
+    const box     = document.getElementById('inp-box').value.trim();
+    const expiry  = document.getElementById('inp-expiry').value;
+    const portions = parseInt(document.getElementById('inp-portions').value) || 2;
+
+    if (!name || !expiry) { toast('⚠️ Renseignez le nom et la date de péremption.'); return; }
+
+    meals.push({ id: uid(), name, box, expiry, portions, done: false, added: today() });
+    save(); render();
+
+    document.getElementById('inp-name').value = '';
+    document.getElementById('inp-box').value  = '';
+    document.getElementById('inp-expiry').value = '';
+    toast('✅ Repas ajouté !');
+  }
+
+  // ─── MARK DONE / DELETE ──────────────────────────────────────────────────────
+  function toggleDone(id) {
+    const m = meals.find(m => m.id === id);
+    if (m) { m.done = !m.done; save(); render(); }
+  }
+
+  function deleteMeal(id) {
+    meals = meals.filter(m => m.id !== id);
+    save(); render();
+  }
+
+  function clearDone() {
+    if (!confirm('Supprimer tous les repas marqués comme consommés ?')) return;
+    meals = meals.filter(m => !m.done);
+    save(); render(); toast('🗑 Repas consommés supprimés.');
+  }
+
+  // ─── RENDER ──────────────────────────────────────────────────────────────────
+  function render() {
+    const q      = document.getElementById('search').value.toLowerCase();
+    const fSt    = document.getElementById('filter-status').value;
+    const sortBy = document.getElementById('sort').value;
+
+    let list = meals.filter(m => {
+      const st = getStatus(m);
+      const matchQ  = !q || m.name.toLowerCase().includes(q) || (m.box||'').toLowerCase().includes(q);
+      const matchSt = !fSt || st === fSt;
+      return matchQ && matchSt;
+    });
+
+    list.sort((a, b) => {
+      if (sortBy === 'expiry') return a.expiry.localeCompare(b.expiry);
+      if (sortBy === 'name')   return a.name.localeCompare(b.name);
+      if (sortBy === 'box')    return (a.box||'').localeCompare(b.box||'');
+      return a.added.localeCompare(b.added);
+    });
+
+    const tbody = document.getElementById('tbody');
+    const empty = document.getElementById('empty');
+
+    if (list.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      tbody.innerHTML = list.map(m => {
+        const st  = getStatus(m);
+        const dl  = m.done ? '—' : (() => { const d = daysLeft(m.expiry); return d < 0 ? `${Math.abs(d)}j dépassé` : d === 0 ? "Aujourd'hui" : `${d} jour${d > 1 ? 's' : ''}`; })();
+        return `<tr style="${m.done ? 'opacity:0.5' : ''}">
+          <td><strong>${esc(m.name)}</strong></td>
+          <td>${esc(m.box||'—')}</td>
+          <td>${m.expiry}</td>
+          <td>${dl}</td>
+          <td>${m.portions} pers.</td>
+          <td><span class="badge ${badgeClass(st)}">${statusLabel(st)}</span></td>
+          <td>
+            <div class="actions-col">
+              <button class="btn-sm ${m.done ? 'btn-outline' : 'btn-secondary'}" onclick="toggleDone('${m.id}')">${m.done ? 'Remettre' : '✔ Consommé'}</button>
+              <button class="btn-icon btn-edit" onclick="openEditModal('${m.id}')" title="Modifier">✏️</button>
+              <button class="btn-icon" onclick="deleteMeal('${m.id}')" title="Supprimer">🗑</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    renderStats();
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderStats() {
+    const counts = { ok: 0, warn: 0, bad: 0, done: 0 };
+    meals.forEach(m => counts[getStatus(m)]++);
+    document.getElementById('stats').innerHTML = `
+      <div class="stat ok"><div class="val">${counts.ok}</div><div class="lbl">Valides ✅</div></div>
+      <div class="stat warn"><div class="val">${counts.warn}</div><div class="lbl">Expirent bientôt ⚠️</div></div>
+      <div class="stat bad"><div class="val">${counts.bad}</div><div class="lbl">Périmés ❌</div></div>
+      <div class="stat"><div class="val">${counts.done}</div><div class="lbl">Consommés ✔</div></div>
+    `;
+  }
+
+  // ─── IMPORT / EXPORT JSON ────────────────────────────────────────────────────
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(meals, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `meal-boxes-${today()}.json`;
+    a.click();
+    toast('⬇ Export JSON téléchargé.');
+  }
+
+  function triggerImport() { document.getElementById('fileImport').click(); }
+
+  function importJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!Array.isArray(data)) throw new Error();
+        const merge = confirm(`Fusionner avec les données existantes ?\n(Annuler = remplacer)`);
+        if (merge) {
+          const ids = new Set(meals.map(m => m.id));
+          data.forEach(m => { if (!ids.has(m.id)) meals.push(m); });
+        } else {
+          meals = data;
+        }
+        save(); render();
+        toast(`✅ ${data.length} repas importés.`);
+      } catch { toast('❌ Fichier JSON invalide.'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+
+  // ─── EXPORT CSV ──────────────────────────────────────────────────────────────
+  function exportCSV() {
+    const header = 'Nom,Box,Péremption,Portions,Statut,Ajouté';
+    const rows = meals.map(m =>
+      [m.name, m.box, m.expiry, m.portions, getStatus(m), m.added].map(v => `"${(v||'').toString().replace(/"/g,'""')}"`).join(',')
+    );
+    const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `meal-boxes-${today()}.csv`;
+    a.click();
+    toast('⬇ Export CSV téléchargé.');
+  }
+
+  // ─── GITHUB GIST ─────────────────────────────────────────────────────────────
+  function openGithubModal() {
+    document.getElementById('gh-token').value   = localStorage.getItem('gh_token') || '';
+    document.getElementById('gh-gist-id').value = localStorage.getItem('gh_gist_id') || '';
+    document.getElementById('gh-status').textContent = '';
+    document.getElementById('gh-modal').classList.add('open');
+  }
+  function closeGithubModal() { document.getElementById('gh-modal').classList.remove('open'); }
+
+  function ghCredentials() {
+    const token  = document.getElementById('gh-token').value.trim();
+    const gistId = document.getElementById('gh-gist-id').value.trim();
+    if (!token) { toast('⚠️ Token GitHub requis.'); return null; }
+    localStorage.setItem('gh_token', token);
+    if (gistId) localStorage.setItem('gh_gist_id', gistId);
+    return { token, gistId };
+  }
+
+  async function githubPush() {
+    const creds = ghCredentials();
+    if (!creds) return;
+    const { token, gistId } = creds;
+    const statusEl = document.getElementById('gh-status');
+    statusEl.textContent = '⏳ Envoi en cours…';
+
+    const body = {
+      description: 'Meal Box Tracker - données',
+      public: false,
+      files: { 'meal-boxes.json': { content: JSON.stringify(meals, null, 2) } }
+    };
+
+    const url    = gistId ? `https://api.github.com/gists/${gistId}` : 'https://api.github.com/gists';
+    const method = gistId ? 'PATCH' : 'POST';
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { Authorization: `token ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      localStorage.setItem('gh_gist_id', data.id);
+      document.getElementById('gh-gist-id').value = data.id;
+      statusEl.textContent = `✅ Données poussées ! Gist ID : ${data.id}`;
+      toast('✅ GitHub synchronisé.');
+    } catch (e) {
+      statusEl.textContent = `❌ Erreur : ${e.message}. Vérifiez votre token et les permissions.`;
+    }
+  }
+
+  async function githubPull() {
+    const creds = ghCredentials();
+    if (!creds) return;
+    const { token, gistId } = creds;
+    if (!gistId) { toast('⚠️ Renseignez un Gist ID pour récupérer les données.'); return; }
+    const statusEl = document.getElementById('gh-status');
+    statusEl.textContent = '⏳ Récupération…';
+
+    try {
+      const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+        headers: { Authorization: `token ${token}` }
+      });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      const content = data.files['meal-boxes.json']?.content;
+      if (!content) throw new Error('Fichier introuvable dans le Gist.');
+      const remote = JSON.parse(content);
+      const merge = confirm(`Fusionner avec les données locales ?\n(Annuler = remplacer)`);
+      if (merge) {
+        const ids = new Set(meals.map(m => m.id));
+        remote.forEach(m => { if (!ids.has(m.id)) meals.push(m); });
+      } else {
+        meals = remote;
+      }
+      save(); render();
+      statusEl.textContent = `✅ ${remote.length} repas récupérés depuis GitHub.`;
+      toast('✅ Données importées depuis GitHub.');
+    } catch (e) {
+      statusEl.textContent = `❌ Erreur : ${e.message}`;
+    }
+  }
+
+  // ─── EDIT MODAL ───────────────────────────────────────────────────────────────
+  let editingId = null;
+
+  function openEditModal(id) {
+    const m = meals.find(m => m.id === id);
+    if (!m) return;
+    editingId = id;
+    document.getElementById('edit-name').value    = m.name;
+    document.getElementById('edit-box').value     = m.box || '';
+    document.getElementById('edit-expiry').value  = m.expiry;
+    document.getElementById('edit-portions').value = m.portions;
+    document.getElementById('edit-done').value    = String(m.done);
+    document.getElementById('edit-modal').classList.add('open');
+    setTimeout(() => document.getElementById('edit-name').focus(), 50);
+  }
+
+  function closeEditModal() {
+    document.getElementById('edit-modal').classList.remove('open');
+    editingId = null;
+  }
+
+  function saveEdit() {
+    const m = meals.find(m => m.id === editingId);
+    if (!m) return;
+    const name   = document.getElementById('edit-name').value.trim();
+    const expiry = document.getElementById('edit-expiry').value;
+    if (!name || !expiry) { toast('⚠️ Nom et date de péremption requis.'); return; }
+    m.name     = name;
+    m.box      = document.getElementById('edit-box').value.trim();
+    m.expiry   = expiry;
+    m.portions = parseInt(document.getElementById('edit-portions').value) || 1;
+    m.done     = document.getElementById('edit-done').value === 'true';
+    save(); render(); closeEditModal();
+    toast('✅ Repas mis à jour !');
+  }
+
+  // ─── KEYBOARD SHORTCUT ───────────────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && document.activeElement.closest('.form-card')) addMeal();
+    if (e.key === 'Enter' && document.getElementById('edit-modal').classList.contains('open')) saveEdit();
+    if (e.key === 'Escape') { closeEditModal(); closeGithubModal(); }
+  });
+
+  // ─── INIT ─────────────────────────────────────────────────────────────────────
+  load();
+  render();
+
+  // Set default expiry to +7 days
+  const d = new Date(); d.setDate(d.getDate() + 7);
+  document.getElementById('inp-expiry').value = d.toISOString().split('T')[0];
+</script>
+</body>
+</html>
