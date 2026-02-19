@@ -44,6 +44,16 @@
     header p  { font-size: 0.85rem; opacity: 0.8; margin-top: 2px; }
 
     .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .btn-header-io {
+      background: white;
+      color: var(--accent);
+      border: none;
+      font-weight: 700;
+    }
+    .btn-header-io:hover { background: #e8f5e9; }
+    .btn-warn { background: var(--warn); color: white; }
+    .btn-warn:hover { opacity: 0.88; }
+    .btn-warn:disabled { background: #e0d8d0; color: #aaa; cursor: not-allowed; opacity: 1; }
 
     main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
 
@@ -319,6 +329,19 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
+    /* IO MODAL */
+    .io-section { border: 1.5px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: 0.85rem; }
+    .io-section h3 { font-size: 0.88rem; font-weight: 700; color: var(--text); margin-bottom: 0.3rem; }
+    .io-section p  { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.75rem; line-height: 1.5; }
+    .io-section .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .io-import-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 1.1rem; text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.82rem; color: var(--muted); }
+    .io-import-zone:hover, .io-import-zone.drag-over { border-color: var(--accent2); background: #f0fdf4; color: var(--accent); }
+    .io-merge-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.6rem; }
+    .io-merge-row input[type=checkbox] { width: auto; margin: 0; accent-color: var(--accent); cursor: pointer; }
+    .io-feedback { font-size: 0.78rem; padding: 0.4rem 0.7rem; border-radius: 6px; margin-top: 0.5rem; display: none; }
+    .io-feedback.ok  { display: block; background: #d8f3dc; color: #2d6a4f; }
+    .io-feedback.err { display: block; background: #fdd5d7; color: #c1121f; }
+
     .edit-form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -338,9 +361,7 @@
     <p>Gérez vos repas hebdomadaires & dates de péremption</p>
   </div>
   <div class="header-actions">
-    <button class="btn-outline" onclick="exportJSON()">⬇ Export JSON</button>
-    <button class="btn-outline" onclick="triggerImport()">⬆ Import JSON</button>
-    <button class="btn-outline" onclick="exportCSV()">⬇ CSV</button>
+    <button class="btn-header-io" onclick="openIoModal()">📂 Import / Export</button>
     <button class="btn-secondary" onclick="openGithubModal()">🔗 GitHub Sync</button>
     <button class="btn-google" id="btn-gdrive" onclick="openGdriveModal()">
       <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6.28 14.4L2 21.6h8.56L14.84 14.4H6.28zM8.72 3.6L4.44 10.8l4.28 7.2 4.28-7.2L8.72 3.6zM14.84 14.4l4.28 7.2H22l-4.28-7.2h-2.88zM15.28 3.6l-4.28 7.2h8.56L15.28 3.6z" fill="#4285F4"/></svg>
@@ -423,6 +444,76 @@
     </div>
   </div>
 </main>
+
+<!-- IMPORT / EXPORT MODAL -->
+<div class="modal-overlay" id="io-modal">
+  <div class="modal" style="max-width:500px">
+    <h2>📂 Import / Export local</h2>
+
+    <!-- EXPORT -->
+    <div class="io-section">
+      <h3>⬇ Exporter mes données</h3>
+      <p>Téléchargez une copie de vos repas sur votre appareil.</p>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="exportJSON()">📄 Export JSON</button>
+        <button class="btn-outline" onclick="exportCSV()">📊 Export CSV</button>
+      </div>
+    </div>
+
+    <!-- IMPORT -->
+    <div class="io-section">
+      <h3>⬆ Importer des données</h3>
+      <p>Glissez-déposez un fichier JSON ou cliquez pour en sélectionner un.</p>
+
+      <div class="io-import-zone" id="io-drop-zone"
+           onclick="document.getElementById('fileImport').click()"
+           ondragover="ioDragOver(event)"
+           ondragleave="ioDragLeave(event)"
+           ondrop="ioDrop(event)">
+        🗂 Glissez un fichier <strong>.json</strong> ici ou <u>cliquez pour parcourir</u>
+      </div>
+
+      <div class="io-merge-row">
+        <input type="checkbox" id="io-merge-check" checked />
+        <label for="io-merge-check" style="font-size:0.8rem;color:var(--muted);cursor:pointer">
+          Fusionner avec les données existantes (sinon : remplacer)
+        </label>
+      </div>
+      <div class="io-feedback" id="io-feedback"></div>
+    </div>
+
+    <!-- CONFIG EXPORT -->
+    <div class="io-section" style="border-color:#f4a261">
+      <h3>⚙️ Exporter la configuration</h3>
+      <p>Exporte vos tokens GitHub et Google Drive pour les réutiliser sur un autre appareil.</p>
+
+      <div style="background:#fff8f0;border:1.5px solid #f4a261;border-radius:8px;padding:0.75rem 0.9rem;margin-bottom:0.85rem;font-size:0.78rem;line-height:1.6;color:#92400e;">
+        <strong>⚠️ Données sensibles</strong><br>
+        Ce fichier contient vos <strong>tokens d'accès</strong> GitHub et Google Drive. Il permet d'accéder à vos données cloud.<br>
+        Ne le partagez jamais, ne le stockez pas dans un endroit non sécurisé, et supprimez-le après import.
+      </div>
+
+      <div style="margin-bottom:0.6rem">
+        <div id="config-preview" style="font-size:0.76rem;color:var(--muted);background:var(--bg);border-radius:6px;padding:0.5rem 0.75rem;line-height:1.8;"></div>
+      </div>
+
+      <div class="io-merge-row" style="margin-bottom:0.75rem;margin-top:0">
+        <input type="checkbox" id="io-config-confirm" />
+        <label for="io-config-confirm" style="font-size:0.8rem;color:#92400e;cursor:pointer;font-weight:600">
+          Je comprends que ce fichier est sensible et j'en suis responsable
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-warn" id="btn-export-config" onclick="exportConfig()" disabled>🔑 Exporter la configuration</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeIoModal()">Fermer</button>
+    </div>
+  </div>
+</div>
 
 <!-- EDIT MODAL -->
 <div class="modal-overlay" id="edit-modal">
@@ -617,7 +708,7 @@
     save(); render();
 
     document.getElementById('inp-name').value = '';
-    document.getElementById('inp-box').value  = '';
+    document.getElementById('inp-box').value  = defaultBox();
     document.getElementById('inp-expiry').value = '';
     toast('✅ Repas ajouté !');
   }
@@ -706,6 +797,68 @@
     `;
   }
 
+  // ─── IMPORT / EXPORT MODAL ──────────────────────────────────────────────────
+  function openIoModal() {
+    document.getElementById('io-feedback').className = 'io-feedback';
+    document.getElementById('io-config-confirm').checked = false;
+    document.getElementById('btn-export-config').disabled = true;
+
+    // Build config preview (masked)
+    const ghToken  = localStorage.getItem('gh_token')  || '';
+    const ghGist   = localStorage.getItem('gh_gist_id') || '';
+    const gdCid    = localStorage.getItem('gd_client_id') || '';
+    const lines = [];
+    if (ghToken)  lines.push(`🔗 GitHub token : ${ghToken.slice(0,6)}${'•'.repeat(Math.max(0,ghToken.length-6))}`);
+    if (ghGist)   lines.push(`🔗 GitHub Gist ID : ${ghGist}`);
+    if (gdCid)    lines.push(`📁 Google Client ID : ${gdCid.slice(0,10)}…`);
+    const preview = document.getElementById('config-preview');
+    if (lines.length === 0) {
+      preview.textContent = 'Aucune configuration enregistrée pour le moment.';
+    } else {
+      preview.innerHTML = lines.join('<br>');
+    }
+
+    document.getElementById('io-modal').classList.add('open');
+  }
+
+  document.addEventListener('change', e => {
+    if (e.target.id === 'io-config-confirm') {
+      document.getElementById('btn-export-config').disabled = !e.target.checked;
+    }
+  });
+
+  function exportConfig() {
+    if (!document.getElementById('io-config-confirm').checked) return;
+    const config = {
+      _warning: '⚠️ FICHIER SENSIBLE — contient des tokens d\'accès. Ne pas partager.',
+      _exported: new Date().toISOString(),
+      gh_token:     localStorage.getItem('gh_token')   || '',
+      gh_gist_id:   localStorage.getItem('gh_gist_id') || '',
+      gd_client_id: localStorage.getItem('gd_client_id') || '',
+    };
+    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `meal-box-config-${today()}.json`;
+    a.click();
+    // Uncheck after export as safety measure
+    document.getElementById('io-config-confirm').checked = false;
+    document.getElementById('btn-export-config').disabled = true;
+    toast('🔑 Configuration exportée. Gardez ce fichier en sécurité !');
+  }
+
+
+  function closeIoModal() { document.getElementById('io-modal').classList.remove('open'); }
+
+  function ioDragOver(e) { e.preventDefault(); document.getElementById('io-drop-zone').classList.add('drag-over'); }
+  function ioDragLeave()  { document.getElementById('io-drop-zone').classList.remove('drag-over'); }
+  function ioDrop(e) {
+    e.preventDefault();
+    ioDragLeave();
+    const file = e.dataTransfer.files[0];
+    if (file) processImportFile(file);
+  }
+
   // ─── IMPORT / EXPORT JSON ────────────────────────────────────────────────────
   function exportJSON() {
     const blob = new Blob([JSON.stringify(meals, null, 2)], { type: 'application/json' });
@@ -721,12 +874,32 @@
   function importJSON(e) {
     const file = e.target.files[0];
     if (!file) return;
+    processImportFile(file);
+    e.target.value = '';
+  }
+
+  function processImportFile(file) {
     const reader = new FileReader();
     reader.onload = ev => {
       try {
         const data = JSON.parse(ev.target.result);
-        if (!Array.isArray(data)) throw new Error();
-        const merge = confirm(`Fusionner avec les données existantes ?\n(Annuler = remplacer)`);
+
+        // Detect config file
+        if (data._warning && data.gh_token !== undefined) {
+          const ok = confirm('⚠️ Ce fichier semble être une configuration (tokens). Importer la configuration ?\n\nCliquez Annuler pour annuler.');
+          if (!ok) return;
+          if (data.gh_token)     localStorage.setItem('gh_token', data.gh_token);
+          if (data.gh_gist_id)   localStorage.setItem('gh_gist_id', data.gh_gist_id);
+          if (data.gd_client_id) localStorage.setItem('gd_client_id', data.gd_client_id);
+          const fb = document.getElementById('io-feedback');
+          if (fb) { fb.textContent = `✅ Configuration importée depuis "${file.name}".`; fb.className = 'io-feedback ok'; }
+          toast('✅ Configuration importée.');
+          return;
+        }
+
+        // Regular meals data
+        if (!Array.isArray(data)) throw new Error('Format invalide');
+        const merge = document.getElementById('io-merge-check')?.checked ?? true;
         if (merge) {
           const ids = new Set(meals.map(m => m.id));
           data.forEach(m => { if (!ids.has(m.id)) meals.push(m); });
@@ -734,11 +907,16 @@
           meals = data;
         }
         save(); render();
+        const fb = document.getElementById('io-feedback');
+        if (fb) { fb.textContent = `✅ ${data.length} repas importés depuis "${file.name}".`; fb.className = 'io-feedback ok'; }
         toast(`✅ ${data.length} repas importés.`);
-      } catch { toast('❌ Fichier JSON invalide.'); }
+      } catch(err) {
+        const fb = document.getElementById('io-feedback');
+        if (fb) { fb.textContent = `❌ Fichier invalide : ${err.message}`; fb.className = 'io-feedback err'; }
+        toast('❌ Fichier JSON invalide.');
+      }
     };
     reader.readAsText(file);
-    e.target.value = '';
   }
 
   // ─── EXPORT CSV ──────────────────────────────────────────────────────────────
@@ -1103,16 +1281,28 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && document.activeElement.closest('.form-card')) addMeal();
     if (e.key === 'Enter' && document.getElementById('edit-modal').classList.contains('open')) saveEdit();
-    if (e.key === 'Escape') { closeEditModal(); closeGithubModal(); closeGdriveModal(); }
+    if (e.key === 'Escape') { closeEditModal(); closeGithubModal(); closeGdriveModal(); closeIoModal(); }
   });
 
   // ─── INIT ─────────────────────────────────────────────────────────────────────
+  function getWeekNumber(date) {
+    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  }
+
+  function defaultBox() {
+    const week = getWeekNumber(new Date());
+    return `HelloFresh S${String(week).padStart(2, '0')}`;
+  }
   load();
   render();
 
   // Set default expiry to +7 days
   const d = new Date(); d.setDate(d.getDate() + 7);
   document.getElementById('inp-expiry').value = d.toISOString().split('T')[0];
+  document.getElementById('inp-box').value = defaultBox();
 </script>
 </body>
 </html>
